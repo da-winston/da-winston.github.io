@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap');
+:root{color-scheme:light dark;--bg:#e8eef2;--ink:#14263a;--muted:#52677c;--card:#fff;--line:#c3d0da;--accent:#1f6f8b}
+@media(prefers-color-scheme:dark){:root{--bg:#14202e;--ink:#eaf1f6;--muted:#9db2c4;--card:#1d2d3f;--line:#31465c;--accent:#7cc6d9}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;padding:32px 20px;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif}
+main{width:min(720px,calc(100vw - 40px))}
+#time{font-size:clamp(5rem,18vw,10rem);font-weight:700;line-height:.95;letter-spacing:-.04em;margin:0;font-variant-numeric:tabular-nums}
+#date{font-size:1.25rem;color:var(--muted);margin:8px 0 32px}
+input,button{font:inherit;color:inherit}
+#q{width:100%;padding:16px 20px;font-size:1.15rem;background:var(--card);border:2px solid var(--line);border-radius:12px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ul{list-style:none;padding:0;margin:28px 0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 20px}
+li{display:flex;border-top:2px solid var(--line)}
+li a{flex:1;padding:14px 0;color:inherit;text-decoration:none;font-size:1.1rem}
+li a:hover{color:var(--accent)}
+button{background:none;border:0;cursor:pointer;color:var(--muted)}
+.x{display:none;font-size:1.4rem}
+.editing .x{display:block}
+form#add{display:none;gap:8px;flex-wrap:wrap;margin-top:12px}
+.editing form#add{display:flex}
+#add input{flex:1;min-width:150px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="time"></h1>
+  <p id="date"></p>
+  <form action="https://www.google.com/search">
+    <input id="q" name="q" placeholder="Search Google" aria-label="Search" autocomplete="off">
+  </form>
+  <ul id="links"></ul>
+  <button id="edit">Edit links</button>
+  <form id="add">
+    <input id="name" placeholder="Name" required>
+    <input id="url" placeholder="Address, e.g. github.com" required>
+    <button>Add link</button>
+  </form>
+</main>
+<script>
+let links = [["YouTube","https://youtube.com"],["GitHub","https://github.com"],["Gmail","https://mail.google.com"],["Drive","https://drive.google.com"],["Reddit","https://reddit.com"],["Wikipedia","https://wikipedia.org"],["Modrinth","https://modrinth.com"],["Roblox","https://roblox.com"]];
+try { links = JSON.parse(localStorage.getItem('links')) || links; } catch {}
+const $ = id => document.getElementById(id);
+function save(){ try { localStorage.setItem('links', JSON.stringify(links)); } catch {} }
+function draw(){
+  $('links').replaceChildren(...links.map(([name,url],i)=>{
+    const li=document.createElement('li'), a=document.createElement('a'), x=document.createElement('button');
+    a.textContent=name; a.href=url;
+    x.textContent='×'; x.className='x'; x.title='Remove '+name;
+    x.onclick=()=>{links.splice(i,1);save();draw()};
+    li.append(a,x); return li;
+  }));
+}
+$('edit').onclick=()=>{
+  const on=document.body.classList.toggle('editing');
+  $('edit').textContent=on?'Done editing':'Edit links';
+};
+$('add').onsubmit=e=>{
+  e.preventDefault();
+  let url=$('url').value.trim();
+  if(!/^https?:\/\//i.test(url)) url='https://'+url;
+  links.push([$('name').value.trim(),url]); save(); draw(); e.target.reset();
+};
+function tick(){
+  const d=new Date();
+  $('time').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]\.?m\.?/i,'');
+  $('date').textContent=d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+}
+draw(); tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
