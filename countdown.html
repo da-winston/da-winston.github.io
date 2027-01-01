@@ -11,13 +11,30 @@ main{position:relative;height:100%;display:grid;place-content:center;text-align:
 h1{margin:0;font-size:4vw;color:#8fe3ff}
 #t{font-size:15vw;font-variant-numeric:tabular-nums;color:#ffe9a8;text-shadow:0 0 .15em #ff9d2e,0 0 .5em #ff3d81}
 #t.done{font-size:8vw}
+#t.last{font-size:30vw;animation:pop 1s infinite}
+@keyframes pop{from{transform:scale(1.25)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <main><h1>Vancouver counts down to 2027</h1><div id="t"></div></main>
 <script>
-const end = new Date("2027-01-01T00:00:00-07:00");
+const end = location.search === "?test" ? Date.now() + 15000 : new Date("2027-01-01T00:00:00-07:00");
+const ac = new (window.AudioContext || window.webkitAudioContext)();
+onclick = onkeydown = () => ac.resume();
+let last = -1;
+function tone(f, at, len){
+  if (ac.state !== "running") return;
+  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+  o.type = "triangle"; o.frequency.value = f;
+  g.gain.setValueAtTime(0.4, s); g.gain.exponentialRampToValueAtTime(0.001, s + len);
+  o.connect(g).connect(ac.destination); o.start(s); o.stop(s + len);
+}
+function cheer(s){
+  if (s > 0) { tone(880, 0, 0.25); boom(); return; }
+  [523,659,784,1047,784,1047].forEach((f,i) => tone(f, i*0.18, 0.5));
+  for (let i = 0; i < 8; i++) boom();
+}
 const x = c.getContext("2d");
 let W, H, bits = [], next = 0;
 function size(){ W = c.width = innerWidth; H = c.height = innerHeight; }
@@ -33,7 +50,9 @@ function frame(now){
   const s = Math.max(0, Math.ceil((end - Date.now())/1000));
   const p = n => String(n).padStart(2,"0");
   t.textContent = s > 10 ? `${p(s/3600|0)}:${p(s/60%60|0)}:${p(s%60)}` : s ? s : "Happy New Year!";
-  t.className = s ? "" : "done";
+  t.className = s ? (s <= 10 ? "last" : "") : "done";
+  if (s !== last && s <= 10 && (s > 0 || last > 0)) cheer(s);
+  last = s;
   if (now > next) { boom(); next = now + (s ? 1800 : 250); }
   x.fillStyle = "rgba(7,16,43,.25)"; x.fillRect(0,0,W,H);
   bits = bits.filter(b => b.life-- > 0);
